@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SHEETS } from '../../content';
+import { renderTex } from '../../lib/tex';
+import { UI, url } from '../../lib/i18n';
+import { LANGS, type Lang } from '../../lib/types';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang }, props: { lang } }));
+}
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = UI[lang];
+const total = SHEETS.reduce((n, s) => n + s.sections.reduce((m, x) => m + x.items.length, 0), 0);
+const verified = SHEETS.reduce((n, s) => n + s.sections.reduce((m, x) => m + x.items.filter((i) => i.check).length, 0), 0);
+// One signature formula per sheet for the cards.
+const hero: Record<string, string> = {
+  limits: String.raw`\lim_{x\to 0}\frac{\sin x}{x}=1`,
+  derivatives: String.raw`(uv)'=u'v+uv'`,
+  integrals: String.raw`\int_{a}^{b}f\,dx=F(b)-F(a)`,
+  'linear-algebra': String.raw`\det(AB)=\det A\det B`,
+};
+---
+
+<Base lang={lang} title={`${t.siteTitle} · ${t.tagline}`} description={t.tagline} path="">
+  <section class="hero">
+    <p class="eyebrow">{lang === 'bg' ? 'Висша математика · 1 курс' : 'Higher mathematics · year 1'}</p>
+    <h1>{t.siteTitle}</h1>
+    <p class="lead">{t.tagline}</p>
+    <p class="stats">
+      <span><b>{SHEETS.length}</b> {t.sheets.toLowerCase()}</span>
+      <span><b>{total}</b> {t.formulas}</span>
+      <span class="ok"><b>{verified}</b> ✓ {t.verified}</span>
+    </p>
+  </section>
+  <ol class="sheet-grid">
+    {SHEETS.map((s, i) => (
+      <li style={`--h:${s.hue}`}>
+        <a href={url(`${lang}/${s.slug}/`)} class="sheet-card">
+          <span class="num">0{i + 1}</span>
+          <h2>{s.title[lang]}</h2>
+          <div class="sig" set:html={renderTex(hero[s.slug], lang)} />
+          <p>{s.summary[lang]}</p>
+          <span class="go">{t.open} →</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>

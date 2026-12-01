@@ -1,0 +1,98 @@
+---
+import type { GraphSpec, Lang } from '../lib/types';
+import { areaPath, functionPath, H, scale, ticks, W } from '../lib/plot';
+
+interface Props {
+  spec: GraphSpec;
+  lang: Lang;
+  n: number;
+  figLabel: string;
+}
+
+const { spec, lang, n, figLabel } = Astro.props;
+const { sx, sy } = scale(spec);
+const [x0, x1] = spec.x;
+const [y0, y1] = spec.y;
+const axisY = y0 <= 0 && y1 >= 0 ? sy(0) : sy(y0);
+const axisX = x0 <= 0 && x1 >= 0 ? sx(0) : sx(x0);
+const xt = ticks(x0, x1);
+const yt = ticks(y0, y1, 6);
+const curves = (spec.curves ?? []).map((c, i) => ({
+  ...c,
+  d: functionPath(c.f, c.from ?? x0, c.to ?? x1, spec),
+  cls: `c${c.color ?? i + 1}`,
+}));
+// Place a curve label near the right end of its visible part.
+function labelPos(f: (x: number) => number): [number, number] | null {
+  for (let i = 0; i <= 60; i++) {
+    const x = x1 - ((x1 - x0) * (0.06 + i * 0.01));
+    const y = f(x);
+    if (Number.isFinite(y) && y > y0 + (y1 - y0) * 0.08 && y < y1 - (y1 - y0) * 0.08) return [sx(x), sy(y)];
+  }
+  return null;
+}
+const lines = (spec.lines ?? []).map((l) => {
+  const f = (x: number) => l.k * x + l.b;
+  return { d: functionPath(f, x0, x1, spec, 2), label: l.label, pos: l.label ? labelPos(f) : null };
+});
+const r = (v: number) => Math.round(v * 10) / 10;
+const id = `fig-${n}`;
+---
+
+<figure class="graph" aria-labelledby={`${id}-cap`}>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-cap`}>
+    <defs>
+      <marker id={`${id}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0L10 5L0 10z" class="arrowhead"></path>
+      </marker>
+    </defs>
+    <g class="grid">
+      {xt.map((t) => <line x1={r(sx(t))} x2={r(sx(t))} y1={r(sy(y0))} y2={r(sy(y1))} />)}
+      {yt.map((t) => <line x1={r(sx(x0))} x2={r(sx(x1))} y1={r(sy(t))} y2={r(sy(t))} />)}
+    </g>
+    <g class="axes">
+      <line x1={r(sx(x0))} x2={r(sx(x1))} y1={r(axisY)} y2={r(axisY)} marker-end={`url(#${id}-arrow)`} />
+      <line x1={r(axisX)} x2={r(axisX)} y1={r(sy(y0))} y2={r(sy(y1))} marker-end={`url(#${id}-arrow)`} />
+      <text x={r(sx(x1)) - 4} y={r(axisY) - 6} text-anchor="end" class="axis-name">x</text>
+      <text x={r(axisX) + 7} y={r(sy(y1)) + 10} class="axis-name">y</text>
+      {xt.map((t) => <text class="tick" x={r(sx(t))} y={r(axisY) + 12} text-anchor="middle">{t}</text>)}
+      {yt.map((t) => <text class="tick" x={r(axisX) - 5} y={r(sy(t)) + 3.5} text-anchor="end">{t}</text>)}
+    </g>
+    {spec.shade && <path class="shade" d={areaPath(spec.shade.f, spec.shade.g ?? (() => 0), spec.shade.a, spec.shade.b, spec)} />}
+    {spec.polygons?.map((p) => (
+      <g>
+        <polygon class="poly" points={p.pts.map(([x, y]) => `${r(sx(x))},${r(sy(y))}`).join(' ')} />
+        {p.label && (
+          <text class="label poly-label" text-anchor="middle"
+            x={r(sx(p.pts.reduce((s, q) => s + q[0], 0) / p.pts.length))}
+            y={r(sy(p.pts.reduce((s, q) => s + q[1], 0) / p.pts.length)) + 4}>{p.label}</text>
+        )}
+      </g>
+    ))}
+    {spec.vlines?.map((v) => <line class="asymptote" x1={r(sx(v))} x2={r(sx(v))} y1={r(sy(y0))} y2={r(sy(y1))} />)}
+    {lines.map((l) => (
+      <g>
+        <path class="asymptote" d={l.d} />
+        {l.pos && <text class="label muted" x={r(l.pos[0]) - 6} y={r(l.pos[1]) + 16} text-anchor="end">{l.label}</text>}
+      </g>
+    ))}
+    {curves.map((c) => <path class={`curve ${c.cls}`} d={c.d} />)}
+    {curves.map((c) => {
+      const pos = c.label ? labelPos(c.f) : null;
+      return pos && <text class={`label ${c.cls}`} x={r(pos[0])} y={r(pos[1]) - 8} text-anchor="end">{c.label}</text>;
+    })}
+    {spec.vectors?.map((v) => (
+      <g class={`vec c${v.color ?? 1}`}>
+        <line x1={r(sx(0))} y1={r(sy(0))} x2={r(sx(v.x))} y2={r(sy(v.y))} marker-end={`url(#${id}-arrow)`} />
+        <text class="label" x={r(sx(v.x)) + 6} y={r(sy(v.y)) - 4}>{v.label}</text>
+      </g>
+    ))}
+    {spec.points?.map((p) => (
+      <g>
+        <circle class={p.hollow ? 'pt hollow' : 'pt'} cx={r(sx(p.x))} cy={r(sy(p.y))} r="3.6" />
+        {p.label && <text class="label" x={r(sx(p.x)) + 7} y={r(sy(p.y)) - 7}>{p.label}</text>}
+      </g>
+    ))}
+  </svg>
+  <figcaption id={`${id}-cap`}><b>{figLabel} {n}.</b> {spec.caption[lang]}</figcaption>
+</figure>

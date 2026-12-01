@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import Graph from '../../components/Graph.astro';
+import { SHEETS } from '../../content';
+import { renderInline, renderTex } from '../../lib/tex';
+import { UI, url } from '../../lib/i18n';
+import { LANGS, type Lang, type Sheet } from '../../lib/types';
+
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) => SHEETS.map((sheet) => ({ params: { lang, sheet: sheet.slug }, props: { lang, sheet } })));
+}
+
+interface Props {
+  lang: Lang;
+  sheet: Sheet;
+}
+
+const { lang, sheet } = Astro.props;
+const t = UI[lang];
+let fig = 0;
+const count = sheet.sections.reduce((n, s) => n + s.items.length, 0);
+const verified = sheet.sections.reduce((n, s) => n + s.items.filter((i) => i.check).length, 0);
+const pos = SHEETS.indexOf(sheet);
+const prev = SHEETS[pos - 1];
+const next = SHEETS[pos + 1];
+---
+
+<Base lang={lang} title={`${sheet.title[lang]} · ${t.siteTitle}`} description={sheet.summary[lang]} path={`${sheet.slug}/`} active={sheet.slug} hue={sheet.hue}>
+  <article class="sheet">
+    <header class="sheet-head">
+      <a class="back" href={url(`${lang}/`)}>← {t.back}</a>
+      <h1>{sheet.title[lang]}</h1>
+      <p class="lead">{sheet.summary[lang]}</p>
+      <div class="meta">
+        <span>{count} {t.formulas}</span>
+        <span class="ok">✓ {verified} {t.verified}</span>
+        <button class="btn" type="button" onclick="window.print()">{t.print}</button>
+      </div>
+      <nav class="toc" aria-label={t.contents}>
+        <ol>
+          {sheet.sections.map((s) => <li><a href={`#${s.id}`}>{s.title[lang]}</a></li>)}
+        </ol>
+      </nav>
+    </header>
+
+    {sheet.sections.map((section) => (
+      <section id={section.id} class="block" aria-labelledby={`${section.id}-h`}>
+        <h2 id={`${section.id}-h`}><a href={`#${section.id}`}>{section.title[lang]}</a></h2>
+        {section.intro && <p class="intro" set:html={renderInline(section.intro[lang], lang)} />}
+        <div class="cards">
+          {section.items.map((item) => (
+            <div class={item.tex.length > 115 ? "card wide" : "card"} id={item.id}>
+              <div class="card-head">
+                <h3><a href={`#${item.id}`}>{item.name[lang]}</a></h3>
+                {item.check && <span class="check" title={t.verifiedTitle} aria-label={t.verifiedTitle}>✓</span>}
+                <button class="copy" type="button" data-copy={item.tex} data-done={t.copied} aria-label={`${t.copy}: ${item.name[lang]}`}>TeX</button>
+              </div>
+              <div class="formula" set:html={renderTex(item.tex, lang)} />
+              {item.note && <p class="note" set:html={renderInline(item.note[lang], lang)} />}
+            </div>
+          ))}
+        </div>
+        {section.graph && <Graph spec={section.graph} lang={lang} n={++fig} figLabel={t.figure} />}
+      </section>
+    ))}
+
+    <nav class="pager" aria-label={t.sheets}>
+      {prev ? <a href={url(`${lang}/${prev.slug}/`)} rel="prev">← {prev.title[lang]}</a> : <span />}
+      {next ? <a href={url(`${lang}/${next.slug}/`)} rel="next">{next.title[lang]} →</a> : <span />}
+    </nav>
+  </article>
+</Base>

@@ -1,0 +1,28 @@
+---
+import { url } from '../lib/i18n';
+---
+
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uni Math Sheets · Математически пищови</title>
+    <meta name="description" content="Bilingual (BG/EN) university math cheat sheets." />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <meta http-equiv="refresh" content={`3; url=${url('bg/')}`} />
+    <script is:inline define:vars={{ bg: url('bg/'), en: url('en/') }}>
+      // Pick the language from the browser: Bulgarian readers get /bg/, everyone else /en/.
+      const lang = (navigator.languages || [navigator.language]).some((l) => /^bg\b/i.test(l)) ? bg : en;
+      location.replace(lang);
+    </script>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f7f5ef; color: #1d2433; }
+      a { color: #2b55c9; margin: 0 0.6rem; }
+      @media (prefers-color-scheme: dark) { body { background: #10151d; color: #e6ebf3; } a { color: #8fb0ff; } }
+    </style>
+  </head>
+  <body>
+    <p><a href={url('bg/')} hreflang="bg">Български</a> · <a href={url('en/')} hreflang="en">English</a></p>
+  </body>
+</html>

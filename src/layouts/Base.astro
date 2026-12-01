@@ -1,0 +1,177 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+import { SHEETS } from '../content';
+import { buildIndex } from '../lib/search';
+import { UI, url } from '../lib/i18n';
+import type { Lang } from '../lib/types';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Path of this page without the language prefix, e.g. "limits/". */
+  path: string;
+  active?: string;
+  hue?: number;
+}
+
+const { lang, title, description, path, active, hue = 255 } = Astro.props;
+const other: Lang = lang === 'bg' ? 'en' : 'bg';
+const t = UI[lang];
+const index = buildIndex(SHEETS, lang);
+---
+
+<!doctype html>
+<html lang={lang} style={`--hue:${hue}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="alternate" hreflang={other} href={url(`${other}/${path}`)} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('ums-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{lang === 'bg' ? 'Към съдържанието' : 'Skip to content'}</a>
+    <header class="top">
+      <a class="brand" href={url(`${lang}/`)}>
+        <span class="brand-mark" aria-hidden="true">∫</span>
+        <span>{t.siteTitle}</span>
+      </a>
+      <nav class="sheet-nav" aria-label={t.sheets}>
+        {SHEETS.map((s) => (
+          <a href={url(`${lang}/${s.slug}/`)} aria-current={active === s.slug ? 'page' : undefined} style={`--h:${s.hue}`}>
+            {s.title[lang]}
+          </a>
+        ))}
+      </nav>
+      <div class="tools">
+        <div class="search" data-search>
+          <input type="search" placeholder={t.search} aria-label={t.searchLabel} autocomplete="off" role="combobox"
+            aria-expanded="false" aria-controls="search-results" />
+          <kbd aria-hidden="true">/</kbd>
+          <ul id="search-results" role="listbox" hidden></ul>
+          <script type="application/json" data-index set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
+          <template data-empty>{t.noResults}</template>
+          <template data-root>{url(`${lang}/`)}</template>
+        </div>
+        <a class="lang" href={url(`${other}/${path}`)} hreflang={other} lang={other}>{other.toUpperCase()}</a>
+        <button class="icon" type="button" data-theme-toggle aria-label={t.theme} title={t.theme}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z" /><circle cx="12" cy="12" r="9" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <p>{t.footer} · <a href="https://github.com/IvanowGG/uni-math-sheets">GitHub</a></p>
+    </footer>
+    <script>
+      import { search, type Entry } from '../lib/find';
+
+      const box = document.querySelector<HTMLElement>('[data-search]')!;
+      const input = box.querySelector('input')!;
+      const list = box.querySelector('ul')!;
+      const index: Entry[] = JSON.parse(box.querySelector('[data-index]')!.textContent!);
+      const empty = box.querySelector<HTMLTemplateElement>('[data-empty]')!.innerHTML;
+      const root = box.querySelector<HTMLTemplateElement>('[data-root]')!.innerHTML;
+      let active = 0;
+      let results: Entry[] = [];
+
+      const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+      function paint() {
+        if (!input.value.trim()) {
+          list.hidden = true;
+          input.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        list.innerHTML = results.length
+          ? results
+              .map(
+                (r, i) =>
+                  `<li role="option" id="sr-${i}" aria-selected="${i === active}"><a href="${root}${r.href}"><strong>${esc(r.name)}</strong><small>${esc(r.sheet)} · ${esc(r.section)}</small></a></li>`,
+              )
+              .join('')
+          : `<li class="empty">${empty}</li>`;
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        if (results.length) input.setAttribute('aria-activedescendant', `sr-${active}`);
+      }
+
+      input.addEventListener('input', () => {
+        results = search(index, input.value, 10);
+        active = 0;
+        paint();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!results.length) return;
+          active = (active + (e.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length;
+          paint();
+        } else if (e.key === 'Enter' && results[active]) {
+          location.href = root + results[active].href;
+          list.hidden = true;
+        } else if (e.key === 'Escape') {
+          input.value = '';
+          paint();
+        }
+      });
+      input.addEventListener('blur', () => setTimeout(() => (list.hidden = true), 150));
+      input.addEventListener('focus', paint);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+          e.preventDefault();
+          input.focus();
+        }
+      });
+
+      document.querySelector('[data-theme-toggle]')!.addEventListener('click', () => {
+        const root = document.documentElement;
+        const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme = dark ? 'light' : 'dark';
+        try {
+          localStorage.setItem('ums-theme', root.dataset.theme);
+        } catch {
+          /* ignore */
+        }
+      });
+
+      // Keep the current anchor when switching language.
+      document.querySelector<HTMLAnchorElement>('a.lang')!.addEventListener('click', (e) => {
+        if (!location.hash) return;
+        e.preventDefault();
+        location.href = (e.currentTarget as HTMLAnchorElement).href + location.hash;
+      });
+
+      // Copy-LaTeX buttons on formula cards.
+      document.addEventListener('click', async (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
+        if (!btn) return;
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy!);
+          const old = btn.textContent;
+          btn.textContent = btn.dataset.done!;
+          setTimeout(() => (btn.textContent = old), 1200);
+        } catch {
+          /* clipboard blocked */
+        }
+      });
+    </script>
+  </body>
+</html>
