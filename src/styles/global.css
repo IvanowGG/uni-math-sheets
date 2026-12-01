@@ -1,0 +1,898 @@
+/* Uni Math Sheets: graph paper by day, blackboard by night. Accent hue per sheet (--hue). */
+:root {
+  --hue: 255;
+  --paper: oklch(97.5% 0.008 90);
+  --surface: oklch(99.5% 0.004 90);
+  --line: oklch(90% 0.012 90);
+  --grid: oklch(93% 0.012 230 / 0.6);
+  --text: oklch(25% 0.03 260);
+  --muted: oklch(50% 0.025 260);
+  --accent: oklch(52% 0.17 var(--hue));
+  --accent-soft: oklch(52% 0.17 var(--hue) / 0.1);
+  --ok: oklch(55% 0.14 150);
+  --c1: oklch(52% 0.19 255);
+  --c2: oklch(55% 0.16 150);
+  --c3: oklch(60% 0.18 30);
+  --c4: oklch(52% 0.2 320);
+  --shadow: 0 1px 2px oklch(30% 0.02 260 / 0.06), 0 6px 24px -12px oklch(30% 0.04 260 / 0.25);
+  --font: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --serif: 'Literata', Georgia, serif;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: oklch(19% 0.018 170);
+  --surface: oklch(23% 0.02 170);
+  --line: oklch(32% 0.02 170);
+  --grid: oklch(30% 0.02 170 / 0.5);
+  --text: oklch(94% 0.01 100);
+  --muted: oklch(72% 0.02 140);
+  --accent: oklch(78% 0.13 var(--hue));
+  --accent-soft: oklch(78% 0.13 var(--hue) / 0.12);
+  --ok: oklch(78% 0.14 150);
+  --c1: oklch(76% 0.13 245);
+  --c2: oklch(80% 0.15 150);
+  --c3: oklch(80% 0.14 60);
+  --c4: oklch(76% 0.15 320);
+  --shadow: 0 1px 2px oklch(0% 0 0 / 0.3), 0 8px 28px -14px oklch(0% 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: oklch(19% 0.018 170);
+    --surface: oklch(23% 0.02 170);
+    --line: oklch(32% 0.02 170);
+    --grid: oklch(30% 0.02 170 / 0.5);
+    --text: oklch(94% 0.01 100);
+    --muted: oklch(72% 0.02 140);
+    --accent: oklch(78% 0.13 var(--hue));
+    --accent-soft: oklch(78% 0.13 var(--hue) / 0.12);
+    --ok: oklch(78% 0.14 150);
+    --c1: oklch(76% 0.13 245);
+    --c2: oklch(80% 0.15 150);
+    --c3: oklch(80% 0.14 60);
+    --c4: oklch(76% 0.15 320);
+    --shadow: 0 1px 2px oklch(0% 0 0 / 0.3), 0 8px 28px -14px oklch(0% 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--surface);
+}
+
+/* KaTeX's hidden MathML is absolutely positioned; keep it inside scroll wrappers. */
+.katex {
+  position: relative;
+}
+
+/* ---------- header ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px clamp(16px, 4vw, 40px);
+  background: color-mix(in oklab, var(--paper) 82%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 1.3rem;
+  font-style: italic;
+}
+
+.sheet-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.sheet-nav a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sheet-nav a:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.sheet-nav a[aria-current='page'] {
+  color: var(--surface);
+  background: oklch(52% 0.17 var(--h));
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.search {
+  position: relative;
+}
+
+.search input {
+  width: 240px;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 8px 34px 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  transition: width 0.25s, border-color 0.2s;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  width: 300px;
+}
+
+.search kbd {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 0.7rem var(--font);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+
+.search ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(380px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.search li a {
+  display: grid;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.search li[aria-selected='true'] a,
+.search li a:hover {
+  background: var(--accent-soft);
+}
+
+.search li small {
+  color: var(--muted);
+}
+
+.search li.empty {
+  padding: 10px;
+  color: var(--muted);
+}
+
+.lang,
+.icon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: 700 0.8rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.icon svg path {
+  fill: currentColor;
+}
+
+/* ---------- landing ---------- */
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px) 40px;
+}
+
+.hero {
+  padding: clamp(40px, 8vw, 90px) 0 30px;
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero h1,
+.sheet-head h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 14px 0 0;
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 60ch;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 22px 0 0;
+  color: var(--muted);
+}
+
+.stats b {
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+.ok,
+.ok b {
+  color: var(--ok);
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--text);
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.sheet-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: oklch(60% 0.16 var(--h));
+}
+
+.sheet-card:hover {
+  transform: translateY(-3px);
+  border-color: oklch(60% 0.16 var(--h));
+}
+
+.num {
+  font: 700 0.8rem var(--font);
+  color: oklch(55% 0.16 var(--h));
+}
+
+.sheet-card h2 {
+  margin: 4px 0 14px;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+}
+
+.sig {
+  padding: 14px 8px;
+  border-radius: 12px;
+  background: oklch(60% 0.16 var(--h) / 0.08);
+  overflow-x: auto;
+}
+
+.sig .katex-display {
+  margin: 0;
+}
+
+.sheet-card p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  flex: 1;
+}
+
+.go {
+  font-weight: 700;
+  color: oklch(52% 0.16 var(--h));
+}
+
+/* ---------- sheet ---------- */
+.sheet-head {
+  padding: 36px 0 10px;
+}
+
+.back {
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.sheet-head h1 {
+  margin-top: 10px;
+  color: var(--accent);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 18px 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--accent-soft);
+}
+
+.toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+}
+
+.toc li {
+  counter-increment: toc;
+}
+
+.toc a {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.toc a::before {
+  content: counter(toc) '. ';
+  color: var(--accent);
+}
+
+.block {
+  margin-top: 40px;
+}
+
+.block h2 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 1.7rem;
+}
+
+.block h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.intro {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.card {
+  min-width: 0;
+  padding: 14px 18px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, box-shadow 0.3s;
+}
+
+.card.wide {
+  grid-column: 1 / -1;
+}
+
+.card:target {
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+  border-color: var(--accent);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  flex: 1;
+}
+
+.card h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ok);
+  background: color-mix(in oklab, var(--ok) 14%, transparent);
+  cursor: help;
+}
+
+.copy {
+  font: 700 0.7rem var(--font);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.card:hover .copy,
+.copy:focus-visible {
+  opacity: 1;
+}
+
+.formula {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+  font-size: 1.05rem;
+}
+
+.formula .katex-display {
+  margin: 10px 0;
+}
+
+.note {
+  margin: 4px 0 2px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ---------- graphs ---------- */
+.graph {
+  margin: 18px 0 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  max-width: 640px;
+}
+
+.graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font);
+}
+
+.graph .grid line {
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+
+.graph .axes line {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.graph .arrowhead {
+  fill: context-stroke;
+}
+
+.graph .tick {
+  font-size: 8px;
+  fill: var(--muted);
+}
+
+.graph .axis-name {
+  font-size: 10px;
+  font-style: italic;
+  fill: var(--muted);
+}
+
+.graph .curve {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.graph .asymptote {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+
+.graph .c1 {
+  stroke: var(--c1);
+  fill: var(--c1);
+}
+
+.graph .c2 {
+  stroke: var(--c2);
+  fill: var(--c2);
+}
+
+.graph .c3 {
+  stroke: var(--c3);
+  fill: var(--c3);
+}
+
+.graph .c4 {
+  stroke: var(--c4);
+  fill: var(--c4);
+}
+
+.graph .curve.c1,
+.graph .curve.c2,
+.graph .curve.c3,
+.graph .curve.c4 {
+  fill: none;
+}
+
+.graph .label {
+  font-size: 10px;
+  font-weight: 700;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  paint-order: stroke;
+  fill: var(--text);
+}
+
+.graph text.label.c1 {
+  fill: var(--c1);
+}
+
+.graph text.label.c2 {
+  fill: var(--c2);
+}
+
+.graph text.label.c3 {
+  fill: var(--c3);
+}
+
+.graph .label.muted {
+  fill: var(--muted);
+  font-weight: 600;
+}
+
+.graph .shade {
+  fill: var(--accent);
+  opacity: 0.18;
+}
+
+.graph .poly {
+  fill: var(--accent);
+  fill-opacity: 0.14;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.graph .vec line {
+  stroke-width: 2.4;
+}
+
+.graph .vec .label {
+  font-style: italic;
+  font-size: 12px;
+}
+
+.graph .pt {
+  fill: var(--text);
+}
+
+.graph .pt.hollow {
+  fill: var(--surface);
+  stroke: var(--c1);
+  stroke-width: 1.8;
+}
+
+.graph figcaption {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.pager a {
+  text-decoration: none;
+}
+
+.foot {
+  padding: 28px 16px 40px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .sheet-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tools {
+    width: 100%;
+  }
+
+  .search {
+    flex: 1;
+  }
+
+  .search input,
+  .search input:focus {
+    width: 100%;
+  }
+
+  .search kbd {
+    display: none;
+  }
+
+  .copy {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* ---------- print: A4, two columns, ink-friendly ---------- */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    --paper: #fff;
+    --surface: #fff;
+    --line: #ccc;
+    --text: #000;
+    --muted: #333;
+    --accent: #1a3f9e;
+    --ok: #1b6b3a;
+    --c1: #1a3f9e;
+    --c2: #1b6b3a;
+    --c3: #a33a12;
+    --c4: #7a1f7a;
+    color-scheme: light;
+  }
+
+  body {
+    background: #fff;
+    font-size: 10pt;
+  }
+
+  .top,
+  .foot,
+  .toc,
+  .btn,
+  .back,
+  .copy,
+  .pager,
+  .skip {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .sheet-head {
+    padding: 0 0 4mm;
+  }
+
+  .sheet-head h1 {
+    font-size: 20pt;
+  }
+
+  .lead {
+    font-size: 10pt;
+    margin-top: 2mm;
+  }
+
+  .meta {
+    margin: 2mm 0;
+  }
+
+  .block {
+    margin-top: 5mm;
+  }
+
+  .block h2 {
+    font-size: 13pt;
+    break-after: avoid;
+  }
+
+  .cards {
+    display: block;
+    columns: 2;
+    column-gap: 6mm;
+  }
+
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+    border-radius: 4px;
+    padding: 2mm 3mm;
+    margin-bottom: 3mm;
+  }
+
+  .formula {
+    overflow: visible;
+    font-size: 9.5pt;
+  }
+
+  .graph {
+    break-inside: avoid;
+    box-shadow: none;
+    max-width: 110mm;
+  }
+}
